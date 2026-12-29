@@ -26,13 +26,25 @@ jobs:
 
       - name: 整理要發佈的檔案
         run: |
+          set -euo pipefail
+          rm -rf _site
           mkdir -p _site
           cp index.html manifest.json _site/
-          cp .nojekyll _site/
+          touch _site/.nojekyll
+          # 要發佈的分類資料夾；只上部分分類就改這一行
           for d in Chinese English Symbol fonts TaobaoItems; do
             if [ -d "$d" ]; then cp -r "$d" _site/; fi
           done
-          ls -R _site | head -40
+          echo "檔案數：$(find _site -type f | wc -l)"
+          du -sh _site
+
+      - name: 檢查體積
+        run: |
+          size=$(du -sm _site | cut -f1)
+          echo "網站大小：${size} MB"
+          if [ "$size" -gt 1000 ]; then
+            echo "::warning::已超過 GitHub Pages 建議上限 1 GB，部署可能失敗；建議先只放部分分類。"
+          fi
 
       - name: 上傳網站成品
         uses: actions/upload-pages-artifact@v3
