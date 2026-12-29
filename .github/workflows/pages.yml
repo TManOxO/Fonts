@@ -1,0 +1,51 @@
+name: Deploy 字體庫 to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 取出原始碼
+        uses: actions/checkout@v4
+
+      - name: 產生 manifest.json
+        run: python3 generate-manifest.py
+
+      - name: 整理要發佈的檔案
+        run: |
+          mkdir -p _site
+          cp index.html manifest.json _site/
+          cp .nojekyll _site/
+          for d in Chinese English Symbol fonts TaobaoItems; do
+            if [ -d "$d" ]; then cp -r "$d" _site/; fi
+          done
+          ls -R _site | head -40
+
+      - name: 上傳網站成品
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 部署到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
