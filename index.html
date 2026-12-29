@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>字體庫 · Font Library</title>
+<meta name="description" content="依分類瀏覽多款中英文字體，即時預覽並下載 TTF / OTF。">
+<style>
+  :root{
+    --bg:#f6f5fb;
+    --card:#ffffff;
+    --ink:#1b1a23;
+    --muted:#6d6b7d;
+    --line:#e7e5f0;
+    --accent:#635bff;
+    --accent-soft:#eeeaff;
+    --pink:#ff5fa2;
+    --ok:#18a06a;
+    --warn:#c8791a;
+    --err:#d4434b;
+    --pv:32px;
+    --radius:16px;
+    --fallback:"Noto Sans TC","PingFang TC","Microsoft JhengHei","Hiragino Sans TC",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:
+      radial-gradient(900px 500px at 12% -8%, #efe9ff 0%, rgba(239,233,255,0) 60%),
+      radial-gradient(760px 420px at 92% 0%, #ffeef6 0%, rgba(255,238,246,0) 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--fallback);
+    font-size:16px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 20px 90px}
+
+  /* ===== Hero ===== */
+  header.hero{padding:46px 0 20px}
+  .kicker{display:inline-flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
+  .kicker::before{content:"";width:22px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--pink))}
+  h1{margin:10px 0 8px;font-size:clamp(26px,4vw,38px);line-height:1.2;letter-spacing:-.01em}
+  .hero p{margin:0;color:var(--muted);max-width:64ch}
+  .hero p b{color:var(--ink)}
+
+  /* ===== 工具列 ===== */
+  .toolbar{
+    position:sticky;top:0;z-index:30;
+    margin:22px 0 26px;padding:16px;
+    background:rgba(255,255,255,.85);
+    border:1px solid var(--line);border-radius:20px;
+    box-shadow:0 10px 30px rgba(38,28,86,.07);
+    backdrop-filter:blur(14px);
+  }
+  .tb-row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field > span{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+  .grow{flex:1 1 320px}
+  textarea,input[type="search"],select{
+    font:inherit;font-size:15px;color:var(--ink);
+    background:#fff;border:1px solid var(--line);border-radius:12px;
+    padding:10px 12px;width:100%;resize:vertical;outline:none;
+    transition:border-color .18s, box-shadow .18s;
+  }
+  textarea{min-height:60px;line-height:1.5}
+  textarea:focus,input[type="search"]:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  input[type="range"]{accent-color:var(--accent);width:160px;height:26px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{
+    font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+    padding:6px 12px;border-radius:999px;
+    background:#fff;border:1px solid var(--line);color:var(--muted);
+    transition:background-color .16s, border-color .16s, transform .16s;
+  }
+  .chip:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+  .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .chip .n{opacity:.6;font-weight:500;margin-left:4px}
+
+  .btn{
+    font:inherit;font-size:14px;font-weight:600;cursor:pointer;
+    display:inline-flex;align-items:center;gap:8px;
+    padding:10px 16px;border-radius:12px;border:1px solid transparent;
+    text-decoration:none;white-space:nowrap;
+    transition:background-color .16s, border-color .16s, box-shadow .16s, transform .16s;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--accent);color:#fff;box-shadow:0 6px 16px rgba(99,91,255,.28)}
+  .btn.primary:hover{background:#5148f0}
+  .btn.ghost{background:#fff;border-color:var(--line);color:var(--ink)}
+  .btn.ghost:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.small{padding:7px 12px;font-size:13px;border-radius:10px}
+
+  .tb-meta{
+    display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;
+    margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);
+    font-size:13px;color:var(--muted);
+  }
+  .tb-meta .count{font-weight:700;color:var(--ink)}
+
+  .dropzone{display:none;margin-top:12px;padding:18px;border-radius:14px;border:2px dashed #cfc9ea;background:#faf9ff;text-align:center;font-size:14px;color:var(--muted)}
+  body.dragging .dropzone{display:block;color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+
+  /* ===== 分類區塊 ===== */
+  .group{margin:0 0 34px;scroll-margin-top:200px}
+  .group-head{
+    display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;
+    margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line);
+  }
+  .group-head h2{margin:0;font-size:19px;letter-spacing:-.005em}
+  .group-head .tag{
+    font-size:12px;font-weight:700;letter-spacing:.04em;
+    padding:3px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);
+  }
+  .group-head .path{font-size:12px;color:#9a97ab;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+
+  /* ===== 卡片 ===== */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 16px 12px;display:flex;flex-direction:column;gap:10px;
+    box-shadow:0 6px 22px rgba(38,28,86,.05);
+    transition:transform .18s, box-shadow .18s, border-color .18s;
+  }
+  .card:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(38,28,86,.10);border-color:#d9d3f4}
+  .card-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .card h3{margin:0;font-size:15.5px;font-weight:700;line-height:1.35;word-break:break-word}
+  .fmeta{margin:4px 0 0;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .fmeta .dot{opacity:.5}
+  .fmeta .file{font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+
+  .badge{flex:none;font-size:11px;font-weight:700;letter-spacing:.04em;padding:4px 9px;border-radius:999px;white-space:nowrap;background:#f1f0f7;color:var(--muted)}
+  .badge[data-status="ok"]{background:#e6f7ee;color:var(--ok)}
+  .badge[data-status="loading"]{background:#fdf3e3;color:var(--warn)}
+  .badge[data-status="error"]{background:#fdecec;color:var(--err)}
+
+  .preview{
+    min-height:92px;padding:12px 12px 14px;border-radius:12px;
+    background:linear-gradient(#fff,#fff) padding-box,
+      repeating-linear-gradient(0deg,transparent,transparent 27px,#f0eefb 27px,#f0eefb 28px) border-box;
+    border:1px dashed #ded9f0;
+    font-size:var(--pv);line-height:1.42;white-space:pre-wrap;
+    word-break:break-word;overflow-wrap:anywhere;
+  }
+  .preview.is-error{color:#b9b6c8;font-family:var(--fallback)}
+  .err-note{margin:-2px 0 0;font-size:12px;color:var(--err)}
+
+  .card-foot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:auto}
+
+  /* ===== 空狀態 ===== */
+  .empty{background:#fff;border:1px dashed #d8d3ee;border-radius:20px;padding:34px 24px;text-align:center}
+  .empty h2{margin:0 0 8px;font-size:19px}
+  .empty p{margin:6px auto;color:var(--muted);max-width:58ch}
+  .empty ol{text-align:left;max-width:56ch;margin:16px auto 0;padding-left:20px;color:var(--muted);font-size:14px}
+  .empty ol li{margin:7px 0}
+  .empty .btn{margin-top:16px}
+
+  /* ===== 說明 ===== */
+  details.help{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:0 20px}
+  details.help[open]{padding-bottom:20px}
+  details.help summary{cursor:pointer;padding:16px 0;font-weight:700;font-size:15px;list-style:none;display:flex;align-items:center;gap:10px}
+  details.help summary::-webkit-details-marker{display:none}
+  details.help summary::before{content:"＋";color:var(--accent);font-weight:700;width:20px;display:inline-block}
+  details.help[open] summary::before{content:"－"}
+  .help h3{margin:22px 0 8px;font-size:14px}
+  .help p,.help li{color:var(--muted);font-size:14px}
+  .help pre{margin:10px 0;padding:14px;border-radius:12px;overflow:auto;background:#1c1b23;color:#eae8f5;font-size:12.5px;line-height:1.55}
+  .help pre code{color:inherit}
+  .help .inline{background:#f3f1fb;border-radius:6px;padding:1px 6px;font-size:.92em;color:#413a6b}
+
+  footer{margin-top:34px;text-align:center;font-size:12.5px;color:#9a97ab}
+
+  @media (max-width:640px){
+    .grid{grid-template-columns:1fr}
+    .tb-row{gap:10px}
+    .toolbar{padding:13px;border-radius:16px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== Hero ===== -->
+  <header class="hero">
+    <div class="kicker">Font Library</div>
+    <h1>字體庫</h1>
+    <p>依分類瀏覽、即時試打、一鍵下載。字體放在 repo 的
+      <b>Chinese</b>、<b>TaobaoItems/zh-Hant</b>、<b>English</b>、<b>Symbol</b> 資料夾裡，
+      清單由 <b>manifest.json</b> 提供。</p>
+  </header>
+
+  <!-- ===== 工具列 ===== -->
+  <section class="toolbar" aria-label="預覽設定">
+    <div class="tb-row">
+      <label class="field grow">
+        <span>預覽文字（所有字體同步更新）</span>
+        <textarea id="sampleText" rows="2" spellcheck="false">今天天氣好好，我們去吃一碗牛肉麵，再喝一杯珍珠奶茶。</textarea>
+      </label>
+      <label class="field">
+        <span>字級 <output id="sizeOut">32px</output></span>
+        <input type="range" id="sizeRange" min="14" max="88" step="1" value="32">
+      </label>
+      <label class="field">
+        <span>搜尋字體</span>
+        <input type="search" id="search" placeholder="名稱、檔名或分類…" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>排序</span>
+        <select id="sort">
+          <option value="name">名稱 A→Z</option>
+          <option value="file">檔名 A→Z</option>
+          <option value="size">檔案由大到小</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="chips" id="presets" role="group" aria-label="預覽文字範例"></div>
+    <div class="chips" id="groups" role="group" aria-label="分類篩選" style="margin-top:8px"></div>
+
+    <div class="tb-meta">
+      <span class="count" id="count">0 款字體</span>
+      <span id="modeHint">—</span>
+      <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn ghost small" id="pickFolder" type="button">載入本機資料夾</button>
+        <button class="btn ghost small" id="reload" type="button">重讀 manifest</button>
+      </span>
+    </div>
+
+    <div class="dropzone" id="dropzone">放開即可預覽這些字體檔</div>
+    <input type="file" id="folderInput" webkitdirectory directory multiple hidden>
+    <input type="file" id="fileInput" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
+  </section>
+
+  <!-- ===== 列表 ===== -->
+  <main id="main"></main>
+
+  <div class="empty" id="empty" hidden>
+    <h2>還沒有字體清單</h2>
+    <p id="emptyMsg">找不到 manifest.json，或它目前是空的。</p>
+    <ol>
+      <li>把字體檔放進 <span class="inline">Chinese/</span>、<span class="inline">TaobaoItems/zh-Hant/</span>、<span class="inline">English/</span>、<span class="inline">Symbol/</span>。</li>
+      <li>在專案根目錄執行 <span class="inline">python3 generate-manifest.py</span>，或在推送後等 GitHub Action 自動生成。</li>
+      <li>重新整理這頁即可看到全部字體。</li>
+    </ol>
+    <button class="btn primary" type="button" onclick="document.getElementById('pickFolder').click()">先載入本機資料夾</button>
+  </div>
+
+  <!-- ===== 說明 ===== -->
+  <details class="help">
+    <summary>怎麼加入新字體、怎麼發佈到 GitHub Pages</summary>
+
+    <h3>1. 加字體</h3>
+    <p>把檔案丟進對應的分類資料夾（下面四個是預設分類），然後重新產生清單：</p>
+    <pre><code>Chinese/            # 中文字體（黑體、圓體、楷體、手寫都放這）
+TaobaoItems/zh-Hant # 淘寶系繁體字體
+English/            # 英文字體
+Symbol/             # 符號、圖示字體（Emoji、icon font）
+
+python3 generate-manifest.py</code></pre>
+    <p>新增其他資料夾也可以，腳本會自動把它當成新分類（顯示順序由 <span class="inline">ORDER</span> 決定，沒列到的排在後面）。</p>
+
+    <h3>2. manifest.json 長什麼樣</h3>
+    <pre><code>[
+  {
+    "file": "Chinese/LXGWWenKaiTC-Regular.ttf",
+    "name": "霞鶩文楷 TC",
+    "group": "Chinese",
+    "size": 18342016
+  }
+]</code></pre>
+    <p><span class="inline">file</span> 必填（相對於 repo 根目錄）；<span class="inline">name</span>、<span class="inline">group</span>、<span class="inline">size</span>、
+    <span class="inline">weight</span>、<span class="inline">style</span>、<span class="inline">note</span> 可選。不填 <span class="inline">group</span> 時會依資料夾路徑自動推斷。</p>
+
+    <h3>3. 發佈到 GitHub Pages</h3>
+    <pre><code>git add .
+git commit -m "add fonts + manifest"
+git push
+
+# GitHub → repo → Settings → Pages
+#   Source: Deploy from a branch
+#   Branch: main / (root)
+# 網址：https://&lt;你的帳號&gt;.github.io/&lt;repo名&gt;/</code></pre>
+    <p>想讓 repo 根目錄乾淨一點，也可以把整包（含四個字體資料夾）放進 <span class="inline">docs/</span>，
+    然後 Pages 的 Branch 選 <span class="inline">main / docs</span>。資料夾層級要跟 manifest.json 的路徑一致。</p>
+    <p>本機預覽：<span class="inline">python3 -m http.server 8000</span> → 開 <span class="inline">http://localhost:8000/</span>。</p>
+
+    <h3>4. 注意</h3>
+    <ul>
+      <li>GitHub Pages <b>不會列出資料夾內容</b>，所以一定要有 manifest.json；忘了更新就會少字體。</li>
+      <li>GitHub Pages 網址<b>大小寫敏感</b>，manifest 裡的檔名要跟實際檔名完全一致（含副檔名大小寫）。</li>
+      <li>單一檔案上限 100 MB、repo 建議低於 1 GB；中文字體通常 5–20 MB，沒問題。</li>
+      <li>若卡片上的中文顯示成系統預設字，代表那款字體沒有中文字集（純英文字體很正常），不是頁面壞了。</li>
+      <li>對外提供下載前，請確認字體授權允許再散布（OFL 可以；部分「免費商用」字體只授權使用、不授權轉發）。</li>
+    </ul>
+  </details>
+
+  <footer>單檔 HTML · 無外部依賴 · 字體不會離開瀏覽器</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var EXTS = ["ttf","otf","woff","woff2"];
+  var GROUP_ORDER = ["Chinese","TaobaoItems/zh-Hant","English","Symbol"];
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  var state = {
+    entries: [],
+    sample: "",
+    size: 32,
+    query: "",
+    sort: "name",
+    group: "all",
+    source: "none",       // manifest | picked | none
+    manifestState: "unknown"
+  };
+
+  var familySeq = 0;
+  var uid = 0;
+
+  var PRESETS = [
+    { label: "繁體常用", text: "今天天氣好好，我們去吃一碗牛肉麵，再喝一杯珍珠奶茶。" },
+    { label: "簡體對照", text: "今天天气好好，我们去吃一碗牛肉面，再喝一杯珍珠奶茶。" },
+    { label: "英文數字", text: "The quick brown fox jumps over the lazy dog.\n0123456789 ABCdefg" },
+    { label: "標點符號", text: "，。、；：！？「」『』（）《》〈〉—…·　" },
+    { label: "易缺字檢查", text: "臺灣 香港 澳門 颱風 寶寶 貓咪 軟萌 囍 喆 鬱 龜 麵 著 們 麼 裡 妳 祂" }
+  ];
+
+  // ===== 小工具 =====
+  function extOf(name){
+    var m = /\.([A-Za-z0-9]+)$/.exec(name || "");
+    return m ? m[1].toLowerCase() : "";
+  }
+  function isFontFile(name){ return EXTS.indexOf(extOf(name)) !== -1; }
+
+  function nextFamily(){
+    familySeq += 1;
+    return "pf_font_" + familySeq + "_" + Math.random().toString(36).slice(2, 7);
+  }
+  function formatBytes(n){
+    if (typeof n !== "number" || !isFinite(n) || n <= 0) return "";
+    if (n < 1024) return n + " B";
+    if (n < 1024 * 1024) return (n / 1024).toFixed(0) + " KB";
+    return (n / 1024 / 1024).toFixed(1) + " MB";
+  }
+  function prettyName(fileName){
+    var base = fileName.replace(/\.[^.]+$/, "");
+    base = base.replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
+    return base || fileName;
+  }
+  function groupOfPath(p){
+    var parts = p.split("/");
+    parts.pop();
+    return parts.length ? parts.join("/") : "根目錄";
+  }
+  function groupRank(g){
+    var i = GROUP_ORDER.indexOf(g);
+    return i === -1 ? GROUP_ORDER.length : i;
+  }
+
+  // ===== 建立項目 =====
+  function makeEntry(opts){
+    uid += 1;
+    var rel = opts.path || opts.file || "";
+    return {
+      id: "f" + uid,
+      file: rel,
+      display: (opts.name || "").trim() || prettyName(rel.split("/").pop()),
+      group: (opts.group || "").trim() || groupOfPath(rel),
+      url: opts.url || encodeURI(rel),
+      blob: !!opts.blob,
+      size: typeof opts.size === "number" ? opts.size : null,
+      weight: opts.weight || "normal",
+      style: opts.style || "normal",
+      note: opts.note || "",
+      family: nextFamily(),
+      status: "idle",
+      error: ""
+    };
+  }
+
+  // ===== 讀清單 =====
+  function loadManifest(){
+    return fetch("manifest.json", { cache: "no-store" })
+      .then(function(r){
+        if (!r.ok) { state.manifestState = "missing"; throw new Error("HTTP " + r.status); }
+        return r.json();
+      })
+      .then(function(data){
+        var list = Array.isArray(data) ? data : (data && Array.isArray(data.fonts) ? data.fonts : []);
+        state.manifestState = "ok";
+        return list
+          .filter(function(it){ return it && (it.file || it.path); })
+          .filter(function(it){ return isFontFile(it.file || it.path); })
+          .map(function(it){
+            return makeEntry({
+              file: it.file || it.path,
+              path: it.file || it.path,
+              name: it.name || it.title || "",
+              group: it.group || it.folder || "",
+              size: it.size,
+              weight: it.weight,
+              style: it.style,
+              note: it.note || it.desc || ""
+            });
+          });
+      });
+  }
+
+  function setEntries(entries, source){
+    state.entries = entries;
+    state.source = source;
+    state.group = "all";
+    buildGroupChips();
+    render();
+  }
+
+  function initFonts(){
+    loadManifest()
+      .then(function(entries){
+        setEntries(entries, "manifest");
+      })
+      .catch(function(){
+        setEntries([], "none");
+      });
+  }
+
+  // ===== 懶載入 =====
+  var observer = ("IntersectionObserver" in window)
+    ? new IntersectionObserver(function(records){
+        records.forEach(function(rec){
+          if (!rec.isIntersecting) return;
+          observer.unobserve(rec.target);
+          var entry = findEntry(rec.target.getAttribute("data-font-id"));
+          if (entry) loadFont(entry);
+        });
+      }, { rootMargin: "500px 0px" })
+    : null;
+
+  function findEntry(id){
+    for (var i = 0; i < state.entries.length; i++){
+      if (state.entries[i].id === id) return state.entries[i];
+    }
+    return null;
+  }
+
+  function loadFont(entry){
+    if (entry.status === "loading" || entry.status === "ok") return;
+    entry.status = "loading";
+    paintBadge(entry);
+
+    var face;
+    try {
+      face = new FontFace(entry.family, 'url("' + entry.url + '")', {
+        weight: entry.weight, style: entry.style
+      });
+    } catch (e) {
+      entry.status = "error";
+      entry.error = "瀏覽器不支援 FontFace";
+      paintBadge(entry); return;
+    }
+
+    face.load().then(function(loaded){
+      document.fonts.add(loaded);
+      entry.status = "ok"; entry.error = "";
+      paintBadge(entry); paintPreview(entry);
+    }).catch(function(){
+      entry.status = "error";
+      entry.error = errorHint();
+      paintBadge(entry); paintPreview(entry);
+    });
+  }
+
+  function errorHint(){
+    if (location.protocol === "file:") {
+      return "以 file:// 開啟時瀏覽器會擋住本機字體，請用本機伺服器或 GitHub Pages 開啟。";
+    }
+    return "無法載入（檔案不存在，或 manifest 的檔名大小寫與實際檔案不一致）。";
+  }
+
+  // ===== 局部更新 =====
+  function paintBadge(entry){
+    var badge = document.querySelector('[data-badge="' + entry.id + '"]');
+    if (!badge) return;
+    var map = { idle: "待載入", loading: "載入中…", ok: "已載入", error: "載入失敗" };
+    badge.textContent = map[entry.status] || "";
+    badge.setAttribute("data-status", entry.status);
+  }
+
+  function paintPreview(entry){
+    var box = document.querySelector('[data-preview="' + entry.id + '"]');
+    if (!box) return;
+    if (entry.status === "ok") {
+      box.style.fontFamily = '"' + entry.family + '", ' +
+        getComputedStyle(document.documentElement).getPropertyValue("--fallback");
+      box.classList.remove("is-error");
+    } else if (entry.status === "error") {
+      box.style.fontFamily = "";
+      box.classList.add("is-error");
+    }
+    box.textContent = state.sample;
+
+    var note = document.querySelector('[data-err="' + entry.id + '"]');
+    if (note) {
+      if (entry.status === "error" && entry.error) { note.textContent = entry.error; note.hidden = false; }
+      else { note.hidden = true; note.textContent = ""; }
+    }
+  }
+
+  // ===== 篩選 / 排序 =====
+  function filteredEntries(){
+    var q = state.query.trim().toLowerCase();
+    var list = state.entries.filter(function(e){
+      if (state.group !== "all" && e.group !== state.group) return false;
+      if (!q) return true;
+      return e.display.toLowerCase().indexOf(q) !== -1 ||
+             e.file.toLowerCase().indexOf(q) !== -1 ||
+             e.group.toLowerCase().indexOf(q) !== -1;
+    });
+    var sort = state.sort;
+    list.sort(function(a, b){
+      if (sort === "size") {
+        var as = a.size || 0, bs = b.size || 0;
+        if (as !== bs) return bs - as;
+      }
+      var av = (sort === "file" ? a.file : a.display).toLowerCase();
+      var bv = (sort === "file" ? b.file : b.display).toLowerCase();
+      if (av === bv) return 0;
+      return av < bv ? -1 : 1;
+    });
+    return list;
+  }
+
+  function groupList(){
+    var seen = {};
+    var out = [];
+    state.entries.forEach(function(e){
+      if (!seen[e.group]) { seen[e.group] = 0; out.push(e.group); }
+      seen[e.group] += 1;
+    });
+    out.sort(function(a, b){
+      var ra = groupRank(a), rb = groupRank(b);
+      if (ra !== rb) return ra - rb;
+      return a.toLowerCase() < b.toLowerCase() ? -1 : 1;
+    });
+    return out.map(function(g){ return { name: g, count: seen[g] }; });
+  }
+
+  // ===== 卡片 =====
+  function cardEl(entry){
+    var card = document.createElement("article");
+    card.className = "card";
+    card.setAttribute("data-font-id", entry.id);
+
+    var head = document.createElement("div");
+    head.className = "card-head";
+
+    var titles = document.createElement("div");
+    var h3 = document.createElement("h3");
+    h3.textContent = entry.display;
+    h3.title = entry.file;
+    var meta = document.createElement("p");
+    meta.className = "fmeta";
+
+    var fname = document.createElement("span");
+    fname.className = "file";
+    fname.textContent = entry.file.split("/").pop();
+    meta.appendChild(fname);
+
+    if (entry.size) {
+      var d1 = document.createElement("span"); d1.className = "dot"; d1.textContent = "·";
+      var s1 = document.createElement("span"); s1.textContent = formatBytes(entry.size);
+      meta.appendChild(d1); meta.appendChild(s1);
+    }
+    if (entry.note) {
+      var d2 = document.createElement("span"); d2.className = "dot"; d2.textContent = "·";
+      var s2 = document.createElement("span"); s2.textContent = entry.note;
+      meta.appendChild(d2); meta.appendChild(s2);
+    }
+    titles.appendChild(h3);
+    titles.appendChild(meta);
+
+    var badge = document.createElement("span");
+    badge.className = "badge";
+    badge.setAttribute("data-badge", entry.id);
+    badge.setAttribute("data-status", entry.status);
+    badge.textContent = "待載入";
+
+    head.appendChild(titles);
+    head.appendChild(badge);
+
+    var preview = document.createElement("div");
+    preview.className = "preview";
+    preview.setAttribute("data-preview", entry.id);
+    preview.textContent = state.sample;
+
+    var errNote = document.createElement("p");
+    errNote.className = "err-note";
+    errNote.setAttribute("data-err", entry.id);
+    errNote.hidden = true;
+
+    var foot = document.createElement("div");
+    foot.className = "card-foot";
+
+    var dl = document.createElement("a");
+    dl.className = "btn primary small";
+    dl.href = entry.url;
+    dl.setAttribute("download", entry.file.split("/").pop());
+    dl.textContent = "下載 " + (extOf(entry.file) ? "." + extOf(entry.file) : "字體");
+
+    var copy = document.createElement("button");
+    copy.type = "button";
+    copy.className = "btn ghost small";
+    copy.textContent = "複製路徑";
+    copy.addEventListener("click", function(){
+      var done = function(){
+        copy.textContent = "已複製";
+        setTimeout(function(){ copy.textContent = "複製路徑"; }, 1200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(entry.file).then(done).catch(function(){ fallbackCopy(entry.file); done(); });
+      } else { fallbackCopy(entry.file); done(); }
+    });
+
+    foot.appendChild(dl);
+    foot.appendChild(copy);
+
+    card.appendChild(head);
+    card.appendChild(preview);
+    card.appendChild(errNote);
+    card.appendChild(foot);
+    return card;
+  }
+
+  function fallbackCopy(text){
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch (e) {}
+  }
+
+  // ===== 繪製 =====
+  function render(){
+    var main = $("main");
+    var empty = $("empty");
+    var list = filteredEntries();
+
+    main.textContent = "";
+
+    if (!state.entries.length) {
+      empty.hidden = false;
+      $("emptyMsg").textContent = (state.manifestState === "ok")
+        ? "manifest.json 讀到了，但裡面沒有任何字體。請把字體放進分類資料夾後重新產生清單。"
+        : "找不到 manifest.json。請先產生清單，或先把字體放進分類資料夾。";
+      updateMeta(0);
+      return;
+    }
+    empty.hidden = true;
+    $("emptyMsg").textContent = "";
+
+    // 依分類分區
+    var buckets = [];
+    var index = {};
+    list.forEach(function(e){
+      if (!index[e.group]) {
+        index[e.group] = { name: e.group, items: [] };
+        buckets.push(index[e.group]);
+      }
+      index[e.group].items.push(e);
+    });
+    buckets.sort(function(a, b){
+      var ra = groupRank(a.name), rb = groupRank(b.name);
+      if (ra !== rb) return ra - rb;
+      return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1;
+    });
+
+    if (!list.length) {
+      empty.hidden = false;
+      $("emptyMsg").textContent = "找不到符合「" + state.query + "」的字體，換個關鍵字或清空搜尋試試。";
+      updateMeta(0);
+      return;
+    }
+
+    var frag = document.createDocumentFragment();
+    buckets.forEach(function(bucket){
+      var section = document.createElement("section");
+      section.className = "group";
+
+      var head = document.createElement("div");
+      head.className = "group-head";
+      var h2 = document.createElement("h2");
+      h2.textContent = bucket.name === "根目錄" ? "未分類" : bucket.name;
+      var tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = bucket.items.length + " 款";
+      var path = document.createElement("span");
+      path.className = "path";
+      path.textContent = bucket.name === "根目錄" ? "/" : bucket.name + "/";
+      head.appendChild(h2);
+      head.appendChild(tag);
+      head.appendChild(path);
+
+      var grid = document.createElement("div");
+      grid.className = "grid";
+
+      bucket.items.forEach(function(entry){ grid.appendChild(cardEl(entry)); });
+
+      section.appendChild(head);
+      section.appendChild(grid);
+      frag.appendChild(section);
+    });
+    main.appendChild(frag);
+
+    // 載入 / 重繪
+    list.forEach(function(entry){
+      if (entry.status === "ok") { paintPreview(entry); return; }
+      var el = document.querySelector('[data-font-id="' + entry.id + '"]');
+      if (!el) return;
+      if (observer) observer.observe(el); else loadFont(entry);
+    });
+
+    updateMeta(list.length);
+  }
+
+  function updateMeta(shown){
+    var total = state.entries.length;
+    $("count").textContent = (state.query.trim() || state.group !== "all")
+      ? shown + " / " + total + " 款字體"
+      : total + " 款字體 · " + groupList().length + " 個分類";
+
+    var hint = $("modeHint");
+    if (state.source === "manifest") {
+      var bytes = state.entries.reduce(function(sum, e){ return sum + (e.size || 0); }, 0);
+      hint.textContent = "來源：manifest.json" + (bytes ? "（約 " + formatBytes(bytes) + "）" : "");
+    } else if (state.source === "picked") {
+      hint.textContent = "來源：本機檔案（未經伺服器）";
+    } else {
+      hint.textContent = "尚未偵測到 manifest.json";
+    }
+  }
+
+  // ===== 分類 chips =====
+  function buildGroupChips(){
+    var box = $("groups");
+    box.textContent = "";
+    var groups = groupList();
+    if (!groups.length) return;
+
+    var all = document.createElement("button");
+    all.type = "button";
+    all.className = "chip";
+    all.setAttribute("aria-pressed", "true");
+    all.innerHTML = '全部<span class="n">' + state.entries.length + "</span>";
+    all.addEventListener("click", function(){
+      state.group = "all";
+      syncGroupChips();
+      render();
+    });
+    box.appendChild(all);
+
+    groups.forEach(function(g){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.setAttribute("aria-pressed", "false");
+      b.setAttribute("data-group", g.name);
+      b.innerHTML = (g.name === "根目錄" ? "未分類" : g.name) + '<span class="n">' + g.count + "</span>";
+      b.addEventListener("click", function(){
+        state.group = g.name;
+        syncGroupChips();
+        render();
+      });
+      box.appendChild(b);
+    });
+    syncGroupChips();
+  }
+
+  function syncGroupChips(){
+    var chips = $("groups").querySelectorAll(".chip");
+    for (var i = 0; i < chips.length; i++){
+      var g = chips[i].getAttribute("data-group");
+      var pressed = (state.group === "all") ? !g : (g === state.group);
+      chips[i].setAttribute("aria-pressed", pressed ? "true" : "false");
+    }
+  }
+
+  // ===== 預覽文字 / 字級 =====
+  function buildPresets(){
+    var box = $("presets");
+    PRESETS.forEach(function(p){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.textContent = p.label;
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", function(){
+        $("sampleText").value = p.text;
+        syncSample();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function syncSample(){
+    state.sample = $("sampleText").value;
+    var nodes = document.querySelectorAll(".preview");
+    for (var i = 0; i < nodes.length; i++) nodes[i].textContent = state.sample;
+    var chips = $("presets").querySelectorAll(".chip");
+    for (var j = 0; j < chips.length; j++){
+      chips[j].setAttribute("aria-pressed", (PRESETS[j] && PRESETS[j].text === state.sample) ? "true" : "false");
+    }
+  }
+
+  // ===== 本機檔案 =====
+  function collectFiles(fileList, useRelative){
+    var files = [];
+    for (var i = 0; i < fileList.length; i++) files.push(fileList[i]);
+    files = files.filter(function(f){ return isFontFile(f.name); });
+    if (!files.length) return;
+
+    var entries = files.map(function(f){
+      var rel;
+      if (useRelative && f.webkitRelativePath) {
+        var parts = f.webkitRelativePath.split("/");
+        rel = parts.length > 1 ? parts.slice(1).join("/") : f.name;
+      } else {
+        rel = f.name;
+      }
+      return makeEntry({
+        path: rel,
+        name: "",
+        url: URL.createObjectURL(f),
+        blob: true,
+        size: f.size
+      });
+    });
+
+    entries.sort(function(a, b){ return a.file.toLowerCase() < b.file.toLowerCase() ? -1 : 1; });
+    $("search").value = "";
+    state.query = "";
+    state.manifestState = "unknown";
+    setEntries(entries, "picked");
+  }
+
+  // ===== 綁定 =====
+  function bind(){
+    $("sampleText").addEventListener("input", syncSample);
+    $("sizeRange").addEventListener("input", function(e){
+      state.size = parseInt(e.target.value, 10) || 32;
+      $("sizeOut").textContent = state.size + "px";
+      document.documentElement.style.setProperty("--pv", state.size + "px");
+    });
+
+    var timer = null;
+    $("search").addEventListener("input", function(e){
+      clearTimeout(timer);
+      var v = e.target.value;
+      timer = setTimeout(function(){ state.query = v; render(); }, 160);
+    });
+
+    $("sort").addEventListener("change", function(e){ state.sort = e.target.value; render(); });
+
+    $("pickFolder").addEventListener("click", function(){ $("folderInput").click(); });
+    $("reload").addEventListener("click", function(){ $("modeHint").textContent = "重新讀取中…"; initFonts(); });
+
+    $("folderInput").addEventListener("change", function(e){
+      collectFiles(e.target.files, true);
+      e.target.value = "";
+    });
+    $("fileInput").addEventListener("change", function(e){
+      collectFiles(e.target.files, false);
+      e.target.value = "";
+    });
+
+    var dragDepth = 0;
+    window.addEventListener("dragenter", function(){ dragDepth += 1; document.body.classList.add("dragging"); });
+    window.addEventListener("dragover", function(e){ e.preventDefault(); });
+    window.addEventListener("dragleave", function(){
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (!dragDepth) document.body.classList.remove("dragging");
+    });
+    window.addEventListener("drop", function(e){
+      e.preventDefault();
+      dragDepth = 0;
+      document.body.classList.remove("dragging");
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        collectFiles(e.dataTransfer.files, false);
+      }
+    });
+
+    window.addEventListener("keydown", function(e){
+      if ((e.ctrlKey || e.metaKey) && (e.key === "o" || e.key === "O")) {
+        e.preventDefault();
+        $("pickFolder").click();
+      }
+    });
+  }
+
+  // ===== 啟動 =====
+  buildPresets();
+  state.sample = $("sampleText").value;
+  document.documentElement.style.setProperty("--pv", state.size + "px");
+  bind();
+  initFonts();
+  syncSample();
+})();
+</script>
+</body>
+</html>
